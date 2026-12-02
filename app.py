@@ -152,7 +152,61 @@ def logout():
     session.clear()
     return redirect("/login")
 
+@app.route("/admin-login", methods=["GET", "POST"])
+def admin_login():
+    msg = ""
+
+    if request.method == "POST":
+        username = request.form["username"]
+        password = request.form["password"]
+
+        if username == "admin" and password == "admin123":
+            session["is_admin"] = True
+            return redirect("/admin")
+
+        msg = "Wrong Admin Username or Password"
+
+    return """
+    <h1>Admin Login</h1>
+    <form method="POST">
+        <input name="username" placeholder="Admin Username" required>
+        <input name="password" type="password" placeholder="Admin Password" required>
+        <button type="submit">Login</button>
+    </form>
+    <p>""" + msg + """</p>
+    """
+
+
+@app.route("/admin")
+def admin():
+    if not session.get("is_admin"):
+        return redirect("/admin-login")
+
+    con = sqlite3.connect(DB)
+    users = con.execute("SELECT id, email FROM users").fetchall()
+    con.close()
+
+    rows = "".join(
+        f"<tr><td>{u[0]}</td><td>{u[1]}</td></tr>"
+        for u in users
+    )
+
+    return f"""
+    <h2>Registered Users</h2>
+    <p>Total users: {len(users)}</p>
+    <table border="1" cellpadding="10">
+        <tr><th>ID</th><th>Email</th></tr>
+        {rows}
+    </table>
+    <br><a href="/admin-logout">Admin Logout</a>
+    """
+
+
+@app.route("/admin-logout")
+def admin_logout():
+    session.pop("is_admin", None)
+    return redirect("/admin-login")
+
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=10000)
-
-
